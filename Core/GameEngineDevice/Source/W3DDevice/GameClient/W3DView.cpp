@@ -630,7 +630,7 @@ Bool W3DView::isWithinCameraAreaConstraints() const
 Bool W3DView::isWithinCameraHeightConstraints() const
 {
 	const Bool isAboveMinHeight = m_currentHeightAboveGround >= m_minHeightAboveGround;
-	const Bool isBelowMaxHeight = m_currentHeightAboveGround <= m_maxHeightAboveGround;
+	const Bool isBelowMaxHeight = m_currentHeightAboveGround <= getCameraHeightLimit();
 	return isAboveMinHeight && (isBelowMaxHeight || !TheGlobalData->m_enforceMaxCameraHeight);
 }
 
@@ -3405,9 +3405,12 @@ void W3DView::setUserControlled(Bool value)
 	if (m_isUserControlled != value)
 	{
 		m_isUserControlled = value;
-#if PRESERVE_RETAIL_SCRIPTED_CAMERA
-		m_zoom = getDesiredZoom(m_pos.x, m_pos.y);
-#endif
+		// A cutscene must not inherit an extended player zoom as its starting shot.
+		const Bool leavingExtendedZoom = !value && m_heightAboveGround > m_maxHeightAboveGround;
+		if (leavingExtendedZoom)
+			m_heightAboveGround = m_maxHeightAboveGround;
+		if (PRESERVE_RETAIL_SCRIPTED_CAMERA || leavingExtendedZoom)
+			m_zoom = getDesiredZoom(m_pos.x, m_pos.y);
 	}
 }
 
@@ -3740,13 +3743,26 @@ bool W3DView::getDesiredTerrainDrawSize(ICoord2D &dimensions) const
 		// and uses terrain oversize if it needs to enlarge.
 		dimensions.x = WorldHeightMap::NORMAL_DRAW_WIDTH;
 		dimensions.y = WorldHeightMap::NORMAL_DRAW_HEIGHT;
-		return true;
+	}
+	else
+	{
+		dimensions.x = WorldHeightMap::LOW_ANGLE_DRAW_WIDTH;
+		dimensions.y = WorldHeightMap::LOW_ANGLE_DRAW_HEIGHT;
 	}
 
-	// TheSuperHackers @tweak xezon 31/12/2025 Increases visible terrain area when lowering the camera pitch.
-	// Note: The default camera pitch in Generals was 37.5, which we prefer to keep the normal draw size for.
-	dimensions.x = WorldHeightMap::LOW_ANGLE_DRAW_WIDTH;
-	dimensions.y = WorldHeightMap::LOW_ANGLE_DRAW_HEIGHT;
+	if (m_isUserControlled && TheGlobalData)
+	{
+		// Grow in tiers to avoid rebuilding terrain buffers every frame during smooth zoom.
+		// Scale the tile count, keeping the shared edge vertex. HeightMap caps it at the map bounds.
+		const Real height = getCameraOffsetZ() * m_zoom - m_pos.z;
+		const Real scale = height / ViewDefaultMaxHeightAboveTerrain;
+		if (scale > 1.0f)
+		{
+			const Int factor = scale <= 2.0f ? 2 : (scale <= 4.0f ? 4 : 6);
+			dimensions.x = 1 + (dimensions.x - 1) * factor;
+			dimensions.y = 1 + (dimensions.y - 1) * factor;
+		}
+	}
 	return true;
 }
 

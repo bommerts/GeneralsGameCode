@@ -127,7 +127,24 @@ View *View::prependViewToList( View *list )
 
 void View::zoom( Real height )
 {
-	setHeightAboveGround(getHeightAboveGround() + height);
+	Real current = getHeightAboveGround();
+	if (m_isUserControlled && m_zoomLimited)
+	{
+		// Apply input in wheel space so a step crossing the old limit works in both directions.
+		// Keep the original precision up close and cover the extra range in about 25 notches.
+		Real offset = current - m_maxHeightAboveGround;
+		if (offset > 0.0f)
+			offset /= ViewManualZoomFactor;
+		offset += height;
+		if (offset > 0.0f)
+			offset *= ViewManualZoomFactor;
+		current = m_maxHeightAboveGround + offset;
+	}
+	else
+	{
+		current += height;
+	}
+	setHeightAboveGround(current);
 }
 
 /**
@@ -203,7 +220,7 @@ void View::setHeightAboveGround(Real z)
 	// if our zoom is limited, we will stay within a predefined distance from the terrain
 	if( m_zoomLimited )
 	{
-		m_heightAboveGround = clampLowFirst(z, m_minHeightAboveGround, m_maxHeightAboveGround);
+		m_heightAboveGround = clampLowFirst(z, m_minHeightAboveGround, getCameraHeightLimit());
 	}
 	else
 	{

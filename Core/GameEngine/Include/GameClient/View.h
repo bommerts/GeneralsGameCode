@@ -57,6 +57,7 @@ constexpr const Real ViewDefaultPitchRadians = DEG_TO_RADF(37.5f);
 constexpr const Real ViewDefaultLowPitchRadians = DEG_TO_RADF(37.0f);
 constexpr const Real ViewDefaultYawRadians = DEG_TO_RADF(0.0f);
 constexpr const Real ViewDefaultMaxHeightAboveTerrain = 310.0f;
+constexpr const Real ViewManualZoomFactor = 5.0f;
 
 // ------------------------------------------------------------------------------------------------
 enum PickType CPP_11(: Int)
@@ -279,6 +280,12 @@ public:
 protected:
 
 	friend class Display;
+
+	// The original maximum remains the reference for reset, replays and scripted zoom.
+	Real getCameraHeightLimit() const
+	{
+		return m_isUserControlled ? m_maxHeightAboveGround * ViewManualZoomFactor : m_maxHeightAboveGround;
+	}
 
 	// snapshot methods
 	virtual void crc( Xfer *xfer ) override { }
