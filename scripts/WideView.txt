@@ -1,0 +1,33 @@
+WideView RTS | Modified Windows game engines | December 26, 2026
+
+Use the WideView desktop or Start menu shortcuts. Keep the original games
+installed. If you move them, run setup again. Remove WideView RTS through
+Windows Settings > Apps. Your original games stay installed.
+
+Scroll the mouse wheel to zoom out up to 5 times farther.
+In campaign and skirmish, use number pad + to speed up, - to slow down
+and * to return to normal. Speeds range from 0.1x to 10x.
+
+This is a modified build by bommerts based on TheSuperHackers' project.
+Changes include extended zoom, speed controls and a Windows installer.
+Copyright 2025 Electronic Arts Inc. and respective contributors.
+No affiliation with or endorsement by Electronic Arts.
+Distributed without warranty under GPL version 3 or later with additional
+terms. See LICENSE.md and the accompanying third-party license files.
+Source and build instructions for each release:
+https://github.com/bommerts/GeneralsGameCode/releases
+
+STLport 4.5.3 (modified)
+Copyright (c) 1994 Hewlett-Packard Company
+Copyright (c) 1996,1997 Silicon Graphics Computer Systems, Inc.
+Copyright (c) 1997 Moscow Center for SPARC Technology
+Copyright (c) 1999 Boris Fomitchev
+
+This material is provided "as is", with absolutely no warranty expressed
+or implied. Any use is at your own risk.
+
+Permission to use or copy this software for any purpose is hereby granted
+without fee, provided the above notices are retained on all copies.
+Permission to modify the code and to distribute modified code is granted,
+provided the above notices are retained, and a notice that the code was
+modified is included with the above copyright notice.

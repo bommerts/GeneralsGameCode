@@ -1,17 +1,32 @@
-[![GitHub Release](https://img.shields.io/github/v/release/TheSuperHackers/GeneralsGameCode?include_prereleases&sort=date&display_name=tag&style=flat&label=Release)](https://github.com/TheSuperHackers/GeneralsGameCode/releases)
-![GitHub milestone details](https://img.shields.io/github/milestones/progress-percent/TheSuperHackers/GeneralsGameCode/3)
-![GitHub milestone details](https://img.shields.io/github/milestones/progress-percent/TheSuperHackers/GeneralsGameCode/1)
-![GitHub milestone details](https://img.shields.io/github/milestones/progress-percent/TheSuperHackers/GeneralsGameCode/4)
-![GitHub milestone details](https://img.shields.io/github/milestones/progress-percent/TheSuperHackers/GeneralsGameCode/5)
-![GitHub milestone details](https://img.shields.io/github/milestones/progress-percent/TheSuperHackers/GeneralsGameCode/6)
+# WideView RTS for Windows
 
-[![GitHub issues by-label](https://img.shields.io/github/issues/TheSuperHackers/GeneralsGameCode/bug?style=flat&label=Bug%20Issues&labelColor=%23c4c4c4&color=%23424242)](https://github.com/TheSuperHackers/GeneralsGameCode/issues?q=label%3ABug)
-[![GitHub issues by-label](https://img.shields.io/github/issues/TheSuperHackers/GeneralsGameCode/enhancement?style=flat&label=Enhancement%20Issues&labelColor=%23c4c4c4&color=%23424242)](https://github.com/TheSuperHackers/GeneralsGameCode/issues?q=label%3AEnhancement)
-[![GitHub issues by-label](https://img.shields.io/github/issues/TheSuperHackers/GeneralsGameCode/major?style=flat&label=Major%20Issues&labelColor=%23c4c4c4&color=%23424242)](https://github.com/TheSuperHackers/GeneralsGameCode/issues?q=label%3AMajor)
-[![GitHub issues by-label](https://img.shields.io/github/issues/TheSuperHackers/GeneralsGameCode/critical?style=flat&label=Critical%20Issues&labelColor=%23c4c4c4&color=%23424242)](https://github.com/TheSuperHackers/GeneralsGameCode/issues?q=label%3ACritical)
-[![GitHub issues by-label](https://img.shields.io/github/issues/TheSuperHackers/GeneralsGameCode/blocker?style=flat&label=Blocker%20Issues&labelColor=%23c4c4c4&color=%23424242)](https://github.com/TheSuperHackers/GeneralsGameCode/issues?q=label%3ABlocker)
+**[Download WideView-Setup.exe](https://github.com/bommerts/GeneralsGameCode/releases/latest/download/WideView-Setup.exe)**
 
-# Welcome to the Generals Game Code Project
+1. Install your own copy of *Generals*, *Zero Hour*, or both. Keep the original games installed.
+2. Open the download and click **Install**. If a game is missing from the list, select its folder containing `Generals.exe`.
+3. Start **WideView - Base Game** or **WideView - Expansion** from your desktop or Start menu.
+
+Scroll the mouse wheel to zoom out up to **5 times farther**. In campaign and skirmish, use
+**number pad +** to speed up, **-** to slow down and **\*** to reset. Ten speeds range from 0.1x to 10x.
+
+WideView is an unofficial modified build of [TheSuperHackers' project](https://github.com/TheSuperHackers/GeneralsGameCode).
+The installer uses your existing game files and leaves them in place. It includes no retail game data.
+To remove it, uninstall **WideView RTS** in Windows Settings.
+
+## Windows installer build
+
+In a VC6 build environment with CMake, Ninja and Inno Setup 6 on PATH, run these commands
+from the repository root in PowerShell. Release builds use a shallow checkout of the tagged commit.
+
+```powershell
+cmake --preset vc6 -DRTS_WIDEVIEW_PACKAGE=ON -DRTS_BUILD_CORE_TOOLS=OFF -DRTS_BUILD_ZEROHOUR_TOOLS=OFF -DRTS_BUILD_GENERALS_TOOLS=OFF
+cmake --build --preset vc6 --target g_generals z_generals
+iscc "/DBuildId=$(git rev-parse --short=7 HEAD)" scripts\WideView.iss
+```
+
+The installer is written to `build\WideView-Setup.exe`.
+
+## Upstream project overview
 
 GeneralsGameCode is a community-driven project aimed at fixing and improving the classic RTS game, *Command &
 Conquer: Generals* and its expansion *Zero Hour*. This repository contains the source code for both games, with a
@@ -44,15 +59,6 @@ Here's an overview of our current focus and future plans
 - **Tooling Improvements**: Developing new or improving existing tools for modding and game development.
 - **Community-Driven Improvements**: Once the community grows, we plan to incorporate more features, updates, and
   changes based on player feedback.
-
-## Running the Game
-
-To run *Generals* or *Zero Hour* using this project, you need to have the original *Command & Conquer: Generals and Zero Hour* game
-installed. The easiest way to get it is through *Command & Conquer The Ultimate Collection*
-on [Steam](https://store.steampowered.com/bundle/39394). Once the game is ready, download the latest version of the
-project from [GitHub Releases](https://github.com/TheSuperHackers/GeneralsGameCode/releases), extract the necessary 
-files, and follow the instructions in the [Wiki](https://github.com/TheSuperHackers/GeneralsGameCode/wiki).
-
 
 ## Joining the Community
 
