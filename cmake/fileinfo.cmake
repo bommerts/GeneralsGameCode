@@ -3,6 +3,7 @@
 
 # Other projects that build this code can set their own company name, for example on their CI.
 set(RTS_BUILD_COMPANY_NAME "TheSuperHackers" CACHE STRING "Company name in the Windows file info of the binaries")
+option(RTS_WIDEVIEW_PACKAGE "Build the two modified engines for the WideView RTS installer" OFF)
 
 set(FILEINFO_COMPANY_NAME "${RTS_BUILD_COMPANY_NAME}")
 set(FILEINFO_COPYRIGHT "Electronic Arts, TheSuperHackers, Licensed under the terms of the GPL version 3 or later")
@@ -59,6 +60,17 @@ function(set_target_file_info target)
     endif()
     if(arg_OUTPUT_SUFFIX)
         string(APPEND output_name "${RTS_BUILD_OUTPUT_SUFFIX}")
+    endif()
+    if(RTS_WIDEVIEW_PACKAGE AND (target STREQUAL "g_generals" OR target STREQUAL "z_generals"))
+        target_compile_definitions(${target} PRIVATE RTS_WIDEVIEW_PACKAGE)
+        set(FILEINFO_COMPANY_NAME "bommerts")
+        set(FILEINFO_PRODUCT_NAME "WideView RTS")
+        set(arg_DESCRIPTION "Modified game engine")
+        if(target STREQUAL "g_generals")
+            set(output_name WideView)
+        else()
+            set(output_name WideViewExpansion)
+        endif()
     endif()
     set_target_properties(${target} PROPERTIES OUTPUT_NAME "${output_name}")
 

@@ -56,6 +56,7 @@ END
 
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
+#ifndef RTS_WIDEVIEW_PACKAGE
 IDI_ApplicationIcon     ICON    DISCARDABLE     "Generals.ico"
 
 /////////////////////////////////////////////////////////////////////////////
@@ -64,6 +65,7 @@ IDI_ApplicationIcon     ICON    DISCARDABLE     "Generals.ico"
 //
 
 IDB_LOAD_SCREEN         BITMAP  DISCARDABLE     "Install_Final.bmp"
+#endif
 #endif    // English (U.S.) resources
 /////////////////////////////////////////////////////////////////////////////
 
