@@ -673,12 +673,16 @@ Bool GameEngine::canUpdateNetworkGameLogic()
 /// -----------------------------------------------------------------------------------------------
 Bool GameEngine::canUpdateRegularGameLogic(UnsignedInt logicTimeQueryFlags)
 {
-	const Int logicTimeScaleFps = TheFramePacer->getActualLogicTimeScaleFps(logicTimeQueryFlags);
+	const Real logicTimeScaleFps = TheFramePacer->getActualLogicTimeScaleFps(logicTimeQueryFlags);
 
 	if (logicTimeScaleFps <= 0)
 	{
 		return false;
 	}
+
+	// Manual speed has its own fractional tick budget, independent of the render cap.
+	if (TheFramePacer->hasSoloSpeed() && !TheFramePacer->isTimeFrozen())
+		return true;
 
 	const Int maxRenderFps = TheFramePacer->getActualFramesPerSecondLimit();
 
@@ -741,11 +745,20 @@ void GameEngine::update()
 		// TheSuperHackers @info Ignores frozen time because the script engine needs updating in the logic update regardless.
 		if (canUpdateGameLogic(FramePacer::IgnoreFrozenTime))
 		{
-			TheGameLogic->UPDATE();
-
-			if (!TheFramePacer->isTimeFrozen())
+			const Int steps = TheFramePacer->consumeSoloSteps();
+			for (Int step = 0; step < steps; ++step)
 			{
-				TheGameClient->step();
+				if (step > 0)
+				{
+					if (m_quitting || !TheFramePacer->hasSoloSpeed() || !TheGameLogic->hasUpdated() || isTimeFrozen())
+						break;
+					TheGameLogic->preUpdate();
+					if (isGameHalted())
+						break;
+				}
+				TheGameLogic->UPDATE();
+				if (!TheFramePacer->isTimeFrozen())
+					TheGameClient->step();
 			}
 		}
 	}

@@ -3776,7 +3776,7 @@ void InGameUI::postWindowDraw()
 		drawSystemTime(hudOffsetX, hudOffsetY);
 	}
 
-	if ( (m_gameTimePointSize > 0) && !TheGameLogic->isInShellGame() && TheGameLogic->isInGame() )
+	if ( (m_gameTimePointSize > 0 || TheFramePacer->hasSoloSpeed()) && !TheGameLogic->isInShellGame() && TheGameLogic->isInGame() )
 	{
 		drawGameTime();
 	}
@@ -6134,7 +6134,7 @@ void InGameUI::refreshGameTimeResources()
 	}
 
 	m_gameTimePointSize = TheGlobalData->m_gameTimeFontSize;
-	Int adjustedGameTimeFontSize = TheGlobalLanguageData->adjustFontSize(m_gameTimePointSize);
+	Int adjustedGameTimeFontSize = TheGlobalLanguageData->adjustFontSize(m_gameTimePointSize > 0 ? m_gameTimePointSize : 8);
 	GameFont* gameTimeFont = TheWindowManager->winFindFont(m_gameTimeFont, adjustedGameTimeFontSize, m_gameTimeBold);
 	m_gameTimeString->setFont(gameTimeFont);
 	m_gameTimeFrameString->setFont(gameTimeFont);
@@ -6331,6 +6331,15 @@ void InGameUI::drawSystemTime(Int &x, Int &y)
 
 void InGameUI::drawGameTime()
 {
+	const wchar_t *speed = TheFramePacer->getSoloSpeedLabel();
+	if (m_gameTimePointSize <= 0)
+	{
+		m_gameTimeString->setText(speed);
+		const Int x = TheDisplay->getWidth() - (Int)m_gameTimePosition.x - m_gameTimeString->getWidth();
+		m_gameTimeString->draw(x, m_gameTimePosition.y, m_gameTimeColor, m_gameTimeDropColor);
+		return;
+	}
+
 	Int currentFrame = TheGameLogic->getFrame();
 	Int gameSeconds = (Int) (SECONDS_PER_LOGICFRAME_REAL * currentFrame );
 	Int hours = gameSeconds / 60 / 60;
@@ -6339,7 +6348,10 @@ void InGameUI::drawGameTime()
 	Int frame = currentFrame % 30;
 
     UnicodeString gameTimeString;
-    gameTimeString.format(L"%2.2d:%2.2d:%2.2d", hours, minutes, seconds);
+	if (*speed)
+		gameTimeString.format(L"%ls  %2.2d:%2.2d:%2.2d", speed, hours, minutes, seconds);
+	else
+		gameTimeString.format(L"%2.2d:%2.2d:%2.2d", hours, minutes, seconds);
     m_gameTimeString->setText(gameTimeString);
 
 	UnicodeString gameTimeFrameString;

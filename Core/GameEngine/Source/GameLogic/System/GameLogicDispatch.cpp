@@ -289,6 +289,7 @@ void GameLogic::clearGameData( Bool showScoreScreen )
 #endif
 
 	TheGameEngine->reset();
+	TheFramePacer->clearSoloSpeed();
 	setGameMode(GAME_NONE);
 //	m_background->bringForward();
 //	if(shellGame)

@@ -221,6 +221,7 @@ bool changeLogicTimeScale(FpsValueChange change)
 	if (TheNetwork != nullptr)
 		return false;
 
+	TheFramePacer->clearSoloSpeed();
 	const UnsignedInt maxRenderFps = TheFramePacer->getFramesPerSecondLimit();
 	UnsignedInt maxRenderRemainder = LogicTimeScaleFpsPreset::StepFpsValue;
 	maxRenderRemainder -= maxRenderFps % LogicTimeScaleFpsPreset::StepFpsValue;
@@ -255,7 +256,7 @@ bool changeLogicTimeScale(FpsValueChange change)
 	}
 
 	logicTimeScaleFps = TheFramePacer->getLogicTimeScaleFps();
-	const UnsignedInt actualLogicTimeScaleFps = TheFramePacer->getActualLogicTimeScaleFps();
+	const UnsignedInt actualLogicTimeScaleFps = static_cast<UnsignedInt>(TheFramePacer->getActualLogicTimeScaleFps());
 	const Real actualLogicTimeScaleRatio = TheFramePacer->getActualLogicTimeScaleRatio();
 
 	UnicodeString message;
@@ -3357,6 +3358,19 @@ GameMessageDisposition CommandTranslator::translateGameMessage(const GameMessage
 			break;
 
 		//-----------------------------------------------------------------------------------------
+		case GameMessage::MSG_META_INCREASE_GAME_SPEED:
+		case GameMessage::MSG_META_DECREASE_GAME_SPEED:
+		case GameMessage::MSG_META_RESET_GAME_SPEED:
+		{
+			SoloGameSpeed::Change change = SoloGameSpeed::Normal;
+			if (t == GameMessage::MSG_META_INCREASE_GAME_SPEED)
+				change = SoloGameSpeed::Faster;
+			else if (t == GameMessage::MSG_META_DECREASE_GAME_SPEED)
+				change = SoloGameSpeed::Slower;
+			TheFramePacer->changeSoloSpeed(change);
+			disp = DESTROY_MESSAGE;
+			break;
+		}
 		case GameMessage::MSG_META_INCREASE_MAX_RENDER_FPS:
 		{
 			if (changeMaxRenderFps(FpsValueChange_Increase))

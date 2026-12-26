@@ -32,6 +32,88 @@
 
 FramePacer* TheFramePacer = nullptr;
 
+namespace
+{
+	struct SpeedPreset
+	{
+		Real multiplier;
+		const wchar_t *label;
+	};
+
+	const SpeedPreset s_speeds[] = {
+		{0.1f, L"0.1x"}, {0.25f, L"0.25x"}, {0.5f, L"0.5x"}, {0.75f, L"0.75x"},
+		{1.0f, L"1x"}, {1.5f, L"1.5x"}, {2.0f, L"2x"}, {3.0f, L"3x"},
+		{5.0f, L"5x"}, {10.0f, L"10x"}
+	};
+}
+
+Bool SoloGameSpeed::allowed(GameMode mode, Bool networked)
+{
+	return !networked && (mode == GAME_SINGLE_PLAYER || mode == GAME_SKIRMISH);
+}
+
+void SoloGameSpeed::select(Change change, Real currentFps)
+{
+	const Real fps = active() ? logicFps() : currentFps;
+	const Int last = ARRAY_SIZE(s_speeds) - 1;
+	if (change == Slower)
+	{
+		m_index = last;
+		while (m_index > 0 && logicFps() >= fps)
+			--m_index;
+	}
+	else
+	{
+		m_index = 0;
+		while (m_index < last && (change == Normal ? s_speeds[m_index].multiplier < 1.0f : logicFps() <= fps))
+			++m_index;
+	}
+	m_fraction = 0.0;
+}
+
+Real SoloGameSpeed::logicFps() const
+{
+	return active() ? s_speeds[m_index].multiplier * LOGICFRAMES_PER_SECONDS_REAL : 0.0f;
+}
+
+const wchar_t *SoloGameSpeed::label() const
+{
+	return active() ? s_speeds[m_index].label : L"";
+}
+
+Int SoloGameSpeed::consumeSteps(Real seconds)
+{
+	// Keep fractional ticks for 0.25x and 0.75x. Bound work after a stall so the
+	// game always returns to input and rendering, even at 10x on a large map.
+	m_fraction += std::min(seconds * logicFps(), 20.0f);
+	const Int steps = static_cast<Int>(m_fraction);
+	m_fraction -= steps;
+	return steps;
+}
+
+Bool FramePacer::hasSoloSpeed() const
+{
+	return m_soloSpeed.active() && TheGameLogic &&
+		SoloGameSpeed::allowed(TheGameLogic->getGameMode(), TheNetwork != nullptr);
+}
+
+void FramePacer::changeSoloSpeed(SoloGameSpeed::Change change)
+{
+	if (!TheGameLogic || !SoloGameSpeed::allowed(TheGameLogic->getGameMode(), TheNetwork != nullptr))
+		return;
+
+	const Real current = getActualLogicTimeScaleFps(IgnoreFrozenTime | IgnoreHaltedGame);
+	m_soloSpeed.select(change, std::min(current, (Real)getFramesPerSecondLimit()));
+}
+
+Int FramePacer::consumeSoloSteps()
+{
+	// Run frozen script updates and single-frame stepping at their original cadence.
+	if (!hasSoloSpeed() || isTimeFrozen() || TheGameLogic->getGamePauseFrame() == TheGameLogic->getFrame() + 1)
+		return 1;
+	return m_soloSpeed.consumeSteps(getUpdateTime());
+}
+
 FramePacer::FramePacer()
 {
 	// Set the time slice size to 1 ms.
@@ -200,7 +282,7 @@ Bool FramePacer::isLogicTimeScaleEnabled() const
 	return m_enableLogicTimeScale;
 }
 
-Int FramePacer::getActualLogicTimeScaleFps(LogicTimeQueryFlags flags) const
+Real FramePacer::getActualLogicTimeScaleFps(LogicTimeQueryFlags flags) const
 {
 	if (m_isTimeFrozen && (flags & IgnoreFrozenTime) == 0)
 	{
@@ -216,6 +298,9 @@ Int FramePacer::getActualLogicTimeScaleFps(LogicTimeQueryFlags flags) const
 	{
 		return TheNetwork->getFrameRate();
 	}
+
+	if (hasSoloSpeed() && !m_isTimeFrozen)
+		return m_soloSpeed.logicFps();
 
 	if (isLogicTimeScaleEnabled())
 	{

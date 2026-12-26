@@ -31,6 +31,8 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/GameUtility.h"
+#include "Common/FramePacer.h"
+#include "GameNetwork/NetworkDefs.h"
 #include "Common/INI.h"
 #include "Common/MessageStream.h"
 #include "Common/Player.h"
@@ -152,6 +154,9 @@ static const LookupListRec GameMessageMetaTypeNames[] =
 	{ "PLACE_BEACON",															GameMessage::MSG_META_PLACE_BEACON },
 	{ "DELETE_BEACON",														GameMessage::MSG_META_REMOVE_BEACON },
 	{ "OPTIONS",																	GameMessage::MSG_META_OPTIONS },
+	{ "INCREASE_GAME_SPEED", GameMessage::MSG_META_INCREASE_GAME_SPEED },
+	{ "DECREASE_GAME_SPEED", GameMessage::MSG_META_DECREASE_GAME_SPEED },
+	{ "RESET_GAME_SPEED", GameMessage::MSG_META_RESET_GAME_SPEED },
 	{ "INCREASE_MAX_RENDER_FPS",									GameMessage::MSG_META_INCREASE_MAX_RENDER_FPS },
 	{ "DECREASE_MAX_RENDER_FPS",									GameMessage::MSG_META_DECREASE_MAX_RENDER_FPS },
 	{ "INCREASE_LOGIC_TIME_SCALE",								GameMessage::MSG_META_INCREASE_LOGIC_TIME_SCALE },
@@ -615,6 +620,12 @@ void MetaEventTranslator::onKeyPressed(GameMessageDisposition &disp, KeyState sy
 
 		if (isMatchingKeyCombo && (isMatchingTransitionUp || isMatchingTransitionDown /*|| isMatchingTransitionDoubleDown*/))
 		{
+			if ((map->m_meta == GameMessage::MSG_META_INCREASE_GAME_SPEED ||
+				map->m_meta == GameMessage::MSG_META_DECREASE_GAME_SPEED ||
+				map->m_meta == GameMessage::MSG_META_RESET_GAME_SPEED) &&
+				!SoloGameSpeed::allowed(TheGameLogic->getGameMode(), TheNetwork != nullptr))
+				continue;
+
 			if( systemKeyState & KEY_STATE_AUTOREPEAT )
 			{
 				// if it's an autorepeat of a "known" key, don't generate the meta-event,
@@ -802,6 +813,22 @@ MetaMapRec *MetaMap::getMetaMapRec(GameMessage::Type t)
 //-------------------------------------------------------------------------------------------------
 void MetaMap::generateMetaMap()
 {
+	const GameMessage::Type speedCommands[] = {
+		GameMessage::MSG_META_INCREASE_GAME_SPEED, GameMessage::MSG_META_DECREASE_GAME_SPEED, GameMessage::MSG_META_RESET_GAME_SPEED
+	};
+	const MappableKeyType speedKeys[] = { MK_KPPLUS, MK_KPMINUS, MK_KPSTAR };
+	for (Int i = 0; i < ARRAY_SIZE(speedCommands); ++i)
+	{
+		MetaMapRec *map = getMetaMapRec(speedCommands[i]);
+		if (map->m_key == MK_NONE)
+		{
+			map->m_key = speedKeys[i];
+			map->m_transition = DOWN;
+			map->m_modState = NONE;
+			map->m_usableIn = COMMANDUSABLE_GAME;
+		}
+	}
+
 	// TheSuperHackers @info A default mapping for MSG_META_SELECT_ALL_AIRCRAFT would be useful for Generals
 	// but is not recommended, because it will cause key mapping conflicts with original game languages.
 

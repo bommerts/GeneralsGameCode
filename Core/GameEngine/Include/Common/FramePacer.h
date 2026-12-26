@@ -19,6 +19,27 @@
 #pragma once
 
 #include "Common/FrameRateLimit.h"
+#include "GameLogic/GameMode.h"
+
+// Optional local speed override. Until the first key press the original slider applies.
+class SoloGameSpeed
+{
+public:
+	enum Change { Slower, Faster, Normal };
+
+	SoloGameSpeed() { clear(); }
+	void clear() { m_index = -1; m_fraction = 0.0; }
+	Bool active() const { return m_index >= 0; }
+	static Bool allowed(GameMode mode, Bool networked);
+	void select(Change change, Real currentFps);
+	Real logicFps() const;
+	const wchar_t *label() const;
+	Int consumeSteps(Real seconds);
+
+private:
+	Int m_index;
+	double m_fraction;
+};
 
 
 // TheSuperHackers @todo Use unsigned integers for fps values
@@ -62,7 +83,12 @@ public:
 	Int  getLogicTimeScaleFps() const; ///< Get the raw logic time scale fps value.
 	void enableLogicTimeScale( Bool enable ); ///< Enable or disable the logic time scale setup. If disabled, the simulation time scale is bound to the render frame time or network update time.
 	Bool isLogicTimeScaleEnabled() const; ///< Check whether the logic time scale setup is enabled.
-	Int  getActualLogicTimeScaleFps(LogicTimeQueryFlags flags = 0) const; ///< Get the real logic time scale fps, depending on the max render fps, network state and enabled state.
+	Real getActualLogicTimeScaleFps(LogicTimeQueryFlags flags = 0) const; ///< Preset rates can include fractional logic frames per second.
+	Bool hasSoloSpeed() const;
+	void changeSoloSpeed(SoloGameSpeed::Change change);
+	void clearSoloSpeed() { m_soloSpeed.clear(); }
+	const wchar_t *getSoloSpeedLabel() const { return hasSoloSpeed() ? m_soloSpeed.label() : L""; }
+	Int consumeSoloSteps();
 	Real getActualLogicTimeScaleRatio(LogicTimeQueryFlags flags = 0) const; ///< Get the real logic time scale ratio, depending on the max render fps, network state and enabled state.
 	Real getActualLogicTimeScaleOverFpsRatio(LogicTimeQueryFlags flags = 0) const; ///< Get the real logic time scale over render fps ratio, used to scale down steps in render updates to match logic updates.
 	Real getLogicTimeStepSeconds(LogicTimeQueryFlags flags = 0) const; ///< Get the logic time step in seconds
@@ -73,6 +99,7 @@ public:
 protected:
 
 	FrameRateLimit m_frameRateLimit;
+	SoloGameSpeed m_soloSpeed;
 
 	Int m_maxFPS; ///< Maximum frames per second for rendering
 	Int m_logicTimeScaleFPS; ///< Maximum frames per second for logic time scale
