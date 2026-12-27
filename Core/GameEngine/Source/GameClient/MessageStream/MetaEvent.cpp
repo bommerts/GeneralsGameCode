@@ -589,7 +589,7 @@ void MetaEventTranslator::onKeyModStateRemoved(GameMessageDisposition &disp, Map
 				if (!isMessageUsable(map->m_usableIn))
 					continue;
 
-				const Bool isMatchingKeyCombo = map->m_key == keyDown && map->m_modState == keyDownModState;
+				const Bool isMatchingKeyCombo = map->matchesKey(keyDown, keyDownModState);
 				const Bool isTransitionUp = map->m_transition == UP;
 
 				if (!(isMatchingKeyCombo && isTransitionUp))
@@ -599,6 +599,29 @@ void MetaEventTranslator::onKeyModStateRemoved(GameMessageDisposition &disp, Map
 				disp = DESTROY_MESSAGE;
 			}
 		}
+	}
+}
+
+//-------------------------------------------------------------------------------------------------
+Bool MetaMapRec::matchesKey(MappableKeyType key, MappableKeyModState modifiers) const
+{
+	if (m_key == key && m_modState == modifiers)
+		return true;
+
+	// Only supplement default speed bindings. Respect custom command maps.
+	if (m_modState != NONE || m_transition != DOWN)
+		return false;
+
+	switch (m_meta)
+	{
+		case GameMessage::MSG_META_INCREASE_GAME_SPEED:
+			return m_key == MK_KPPLUS && key == MK_EQUAL && (modifiers == NONE || modifiers == SHIFT);
+		case GameMessage::MSG_META_DECREASE_GAME_SPEED:
+			return m_key == MK_KPMINUS && key == MK_MINUS && modifiers == NONE;
+		case GameMessage::MSG_META_RESET_GAME_SPEED:
+			return m_key == MK_KPSTAR && key == MK_BACKSPACE && modifiers == NONE;
+		default:
+			return false;
 	}
 }
 
@@ -613,7 +636,7 @@ void MetaEventTranslator::onKeyPressed(GameMessageDisposition &disp, KeyState sy
 		if (!isMessageUsable(map->m_usableIn))
 			continue;
 
-		const Bool isMatchingKeyCombo = map->m_key == keyType && map->m_modState == keyModState;
+		const Bool isMatchingKeyCombo = map->matchesKey(keyType, keyModState);
 		const Bool isMatchingTransitionUp = map->m_transition == UP && (systemKeyState & KEY_STATE_UP) != 0;
 		const Bool isMatchingTransitionDown = map->m_transition == DOWN && (systemKeyState & KEY_STATE_DOWN) != 0;
 		//const Bool isMatchingTransitionDoubleDown = map->m_transition == DOUBLEDOWN && (systemKeyState & KEY_STATE_DOWN) && m_lastKeyDown == key;

@@ -5,7 +5,7 @@
 #include "Common/MessageStream.h"
 #include "GameClient/MetaEvent.h"
 
-TEST(SoloGameSpeedTest, NumpadShortcutsKeepModifiedKeysSeparate)
+TEST(SoloGameSpeedTest, KeyboardAndNumpadShortcutsKeepModifiedKeysSeparate)
 {
 	class TestMap : public MetaMap
 	{
@@ -22,6 +22,7 @@ TEST(SoloGameSpeedTest, NumpadShortcutsKeepModifiedKeysSeparate)
 	const auto expectKey = [&](GameMessage::Type command, MappableKeyType key, MappableKeyModState modifier) {
 		const MetaMapRec *binding = keys.getMetaMapRec(command);
 		EXPECT_EQ(binding->m_key, key);
+		EXPECT_TRUE(binding->matchesKey(key, modifier));
 		EXPECT_EQ(binding->m_modState, modifier);
 		EXPECT_EQ(binding->m_transition, DOWN);
 		EXPECT_NE(binding->m_usableIn & COMMANDUSABLE_GAME, 0);
@@ -31,6 +32,23 @@ TEST(SoloGameSpeedTest, NumpadShortcutsKeepModifiedKeysSeparate)
 	expectKey(GameMessage::MSG_META_RESET_GAME_SPEED, MK_KPSTAR, NONE);
 	expectKey(GameMessage::MSG_META_INCREASE_MAX_RENDER_FPS, MK_KPPLUS, CTRL);
 	expectKey(GameMessage::MSG_META_DECREASE_LOGIC_TIME_SCALE, MK_KPMINUS, SHIFT_CTRL);
+
+	auto *faster = keys.getMetaMapRec(GameMessage::MSG_META_INCREASE_GAME_SPEED);
+	auto *slower = keys.getMetaMapRec(GameMessage::MSG_META_DECREASE_GAME_SPEED);
+	auto *reset = keys.getMetaMapRec(GameMessage::MSG_META_RESET_GAME_SPEED);
+	EXPECT_TRUE(faster->matchesKey(MK_EQUAL, NONE));
+	EXPECT_TRUE(faster->matchesKey(MK_EQUAL, SHIFT));
+	EXPECT_TRUE(slower->matchesKey(MK_MINUS, NONE));
+	EXPECT_TRUE(reset->matchesKey(MK_BACKSPACE, NONE));
+	EXPECT_FALSE(faster->matchesKey(MK_EQUAL, CTRL));
+	EXPECT_FALSE(faster->matchesKey(MK_KPPLUS, SHIFT));
+	EXPECT_FALSE(slower->matchesKey(MK_MINUS, ALT));
+	EXPECT_FALSE(reset->matchesKey(MK_BACKSPACE, SHIFT_CTRL));
+	EXPECT_FALSE(keys.getMetaMapRec(GameMessage::MSG_META_INCREASE_MAX_RENDER_FPS)->matchesKey(MK_EQUAL, CTRL));
+
+	faster->m_key = MK_I;
+	EXPECT_FALSE(faster->matchesKey(MK_EQUAL, NONE));
+	EXPECT_TRUE(faster->matchesKey(MK_I, NONE));
 }
 
 TEST(SoloGameSpeedTest, OnlyCampaignAndSkirmish)

@@ -5,8 +5,12 @@ installed. If you move them, run setup again. Remove WideView RTS through
 Windows Settings > Apps. Your original games stay installed.
 
 Scroll the mouse wheel to zoom out up to 5 times farther.
-In campaign and skirmish, use number pad + to speed up, - to slow down
-and * to return to normal. Speeds range from 0.1x to 10x.
+Campaign and skirmish have ten speeds from 0.1x to 10x.
+
+Action          Main keyboard        Number pad
+Speed up        = or Shift + =       +
+Slow down       -                    -
+Reset to 1x     Backspace            *
 
 This is a modified build by bommerts based on TheSuperHackers' project.
 Changes include extended zoom, speed controls and a Windows installer.

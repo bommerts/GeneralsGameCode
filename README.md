@@ -6,8 +6,13 @@
 2. Open the download and click **Install**. If a game is missing from the list, select its folder containing `Generals.exe`.
 3. Start **WideView - Base Game** or **WideView - Expansion** from your desktop or Start menu.
 
-Scroll the mouse wheel to zoom out up to **5 times farther**. In campaign and skirmish, use
-**number pad +** to speed up, **-** to slow down and **\*** to reset. Ten speeds range from 0.1x to 10x.
+Scroll the mouse wheel to zoom out up to **5 times farther**. Campaign and skirmish have ten speeds from 0.1x to 10x.
+
+| Action | Main keyboard | Number pad |
+| --- | --- | --- |
+| Speed up | `=` or `Shift` + `=` | `+` |
+| Slow down | `-` | `-` |
+| Reset to 1x | `Backspace` | `*` |
 
 WideView is an unofficial modified build of [TheSuperHackers' project](https://github.com/TheSuperHackers/GeneralsGameCode).
 The installer uses your existing game files and leaves them in place. It includes no retail game data.

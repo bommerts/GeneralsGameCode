@@ -170,7 +170,7 @@ begin
   if HasBase then Result := Result + NewLine + 'WideView - Base Game' + NewLine + Space + BaseDir + NewLine;
   if HasExpansion then Result := Result + NewLine + 'WideView - Expansion' + NewLine + Space + ExpansionDir + NewLine;
   Result := Result + NewLine + 'Your original game files will stay in place.' + NewLine +
-    'Use the mouse wheel to zoom and number pad +, - and * to change or reset game speed.';
+    'Zoom with the mouse wheel. In campaign or skirmish, use = or + to speed up, - to slow down and Backspace to reset. Number pad +, - and * also work.';
 end;
 
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
