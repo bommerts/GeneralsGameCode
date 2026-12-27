@@ -53,6 +53,7 @@ public:
 	Bool hasMouseMovedRecently();
 	void setCurrentPos( const ICoord2D& pos );
 	void setScreenEdgeScrollMode(ScreenEdgeScrollMode mode);
+	static Coord2D getScreenEdgeScroll(const ICoord2D &pos, Int width, Int height);
 
 	void resetModes(); //Used when disabling input, so when we reenable it we aren't stuck in a mode.
 

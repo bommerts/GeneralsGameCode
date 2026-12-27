@@ -5,6 +5,9 @@ installed. If you move them, run setup again. Remove WideView RTS through
 Windows Settings > Apps. Your original games stay installed.
 
 Scroll the mouse wheel to zoom out up to 5 times farther.
+Move the pointer closer to an edge to pan faster. Use Scroll Speed
+in Options to set the maximum.
+
 Campaign and skirmish have ten speeds from 0.1x to 10x.
 
 Action          Main keyboard        Number pad

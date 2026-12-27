@@ -52,6 +52,7 @@
 #include "GameLogic/GameLogic.h"
 
 #include "Common/GlobalData.h"			// for camera pitch angle only
+#include <Utility/algorithm_adapter.h>
 
 LookAtTranslator *TheLookAtTranslator = nullptr;
 
@@ -77,9 +78,40 @@ static Bool scrollDir[4] = { false, false, false, false };
 constexpr const Real SCROLL_MULTIPLIER = 2.0f;
 constexpr const Real SCROLL_AMT = 100.0f * SCROLL_MULTIPLIER;
 
-static const Int edgeScrollSize = 3;
-
 static Mouse::MouseCursor prevCursor = Mouse::ARROW;
+
+// The mouse can report the display extent itself as well as the last pixel.
+static Real edgeScrollAxis(Int pixel, Int extent, Int band)
+{
+	const Int nearDistance = std::max(0, pixel);
+	const Int farDistance = std::max(0, extent - 1 - pixel);
+	if (nearDistance < band)
+		return -Real(band - nearDistance) / band;
+	if (farDistance < band)
+		return Real(band - farDistance) / band;
+	return 0.0f;
+}
+
+Coord2D LookAtTranslator::getScreenEdgeScroll(const ICoord2D &pos, Int width, Int height)
+{
+	// Use the same 2% band on all sides, including on ultrawide displays.
+	const Int band = Int(std::min(width, height) * 0.02f + 0.5f);
+	Coord2D scroll = {0, 0};
+	if (band <= 0)
+		return scroll;
+
+	scroll.x = edgeScrollAxis(pos.x, width, band);
+	scroll.y = edgeScrollAxis(pos.y, height, band);
+	if (scroll.x && scroll.y)
+	{
+		// The nearest edge sets the speed. The other axis only steers.
+		const Real speed = Real(std::max(fabs(scroll.x), fabs(scroll.y)));
+		scroll.normalize();
+		scroll.x *= speed;
+		scroll.y *= speed;
+	}
+	return scroll;
+}
 
 //-----------------------------------------------------------------------------
 void LookAtTranslator::setScrolling(ScrollType scrollType)
@@ -334,9 +366,6 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 
 			m_currentPos = msg->getArgument( 0 )->pixel;
 
-			UnsignedInt height = TheDisplay->getHeight();
-			UnsignedInt width  = TheDisplay->getWidth();
-
 			if (TheInGameUI->getInputEnabled() == FALSE) {
 				// We don't care how we're scrolling, just stop.
 				if (m_isScrolling)
@@ -344,22 +373,14 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 				break;
 			}
 
-			if (canScrollAtScreenEdge())
+			if (!m_isScrolling || m_scrollType == SCROLL_SCREENEDGE)
 			{
-				if (m_isScrolling)
-				{
-					if ( m_scrollType == SCROLL_SCREENEDGE && (m_currentPos.x >= edgeScrollSize && m_currentPos.y >= edgeScrollSize && m_currentPos.y < height-edgeScrollSize && m_currentPos.x < width-edgeScrollSize) )
-					{
-						stopScrolling();
-					}
-				}
-				else
-				{
-					if ( m_currentPos.x < edgeScrollSize || m_currentPos.y < edgeScrollSize || m_currentPos.y >= height-edgeScrollSize || m_currentPos.x >= width-edgeScrollSize )
-					{
-						setScrolling(SCROLL_SCREENEDGE);
-					}
-				}
+				const Bool atEdge = canScrollAtScreenEdge() &&
+					!getScreenEdgeScroll(m_currentPos, TheDisplay->getWidth(), TheDisplay->getHeight()).is(0.0f);
+				if (atEdge && !m_isScrolling)
+					setScrolling(SCROLL_SCREENEDGE);
+				else if (!atEdge && m_isScrolling)
+					stopScrolling();
 			}
 
 			// rotate the view
@@ -439,7 +460,8 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 		{
 			Coord2D offset = {0, 0};
 
-			if (m_isScrolling && !TheInGameUI->isScrolling())
+			if (m_isScrolling && (!TheInGameUI->isScrolling() ||
+				(m_scrollType == SCROLL_SCREENEDGE && !canScrollAtScreenEdge())))
 			{
 				// If we've been forced to stop scrolling (script action?)
 				TheInGameUI->setScrollAmount(offset);
@@ -505,24 +527,10 @@ GameMessageDisposition LookAtTranslator::translateGameMessage(const GameMessage 
 					break;
 				case SCROLL_SCREENEDGE:
 					{
-						UnsignedInt height = TheDisplay->getHeight();
-						UnsignedInt width  = TheDisplay->getWidth();
-						if (m_currentPos.y < edgeScrollSize)
-						{
-							offset.y -= TheGlobalData->m_verticalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
-						if (m_currentPos.y >= height-edgeScrollSize)
-						{
-							offset.y += TheGlobalData->m_verticalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
-						if (m_currentPos.x < edgeScrollSize)
-						{
-							offset.x -= TheGlobalData->m_horizontalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
-						if (m_currentPos.x >= width-edgeScrollSize)
-						{
-							offset.x += TheGlobalData->m_horizontalScrollSpeedFactor * fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
-						}
+						const Coord2D scroll = getScreenEdgeScroll(m_currentPos, TheDisplay->getWidth(), TheDisplay->getHeight());
+						const Real speed = fpsRatio * SCROLL_AMT * TheGlobalData->m_keyboardScrollFactor;
+						offset.x = scroll.x * TheGlobalData->m_horizontalScrollSpeedFactor * speed;
+						offset.y = scroll.y * TheGlobalData->m_verticalScrollSpeedFactor * speed;
 					}
 					break;
 				}

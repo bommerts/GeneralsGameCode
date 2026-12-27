@@ -6,7 +6,10 @@
 2. Open the download and click **Install**. If a game is missing from the list, select its folder containing `Generals.exe`.
 3. Start **WideView - Base Game** or **WideView - Expansion** from your desktop or Start menu.
 
-Scroll the mouse wheel to zoom out up to **5 times farther**. Campaign and skirmish have ten speeds from 0.1x to 10x.
+Scroll the mouse wheel to zoom out up to **5 times farther**. Move the pointer toward an edge to pan.
+The closer you get, the faster the camera moves. **Scroll Speed** in Options sets the maximum.
+
+Campaign and skirmish have ten speeds from 0.1x to 10x.
 
 | Action | Main keyboard | Number pad |
 | --- | --- | --- |
